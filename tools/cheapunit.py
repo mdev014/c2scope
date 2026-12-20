@@ -425,8 +425,11 @@ def code_bytes(asm_path, func):
     text = open(asm_path, errors="replace").read()
     i, j = c2trace.listing_proc(text, func)
     out, off, buf = [], None, []
+    ppc = c2trace.c2build.get("arch") == "ppc"      # the XDK listing: one 8-digit word per instruction
+    pat = re.compile(r"(?:\s+([0-9a-f]{5}))?\t([0-9a-f]{8}) *(?:\t+ ([\w.+-]+).*)?$" if ppc else
+                     r"(?:\s+([0-9a-f]{5}))?\t([0-9a-f]{2}(?: [0-9a-f]{2})*) *(?:\t+ (\w+).*)?$")
     for ln in text[i:j].splitlines():
-        m = re.match(r"(?:\s+([0-9a-f]{5}))?\t([0-9a-f]{2}(?: [0-9a-f]{2})*) *(?:\t+ (\w+).*)?$", ln)
+        m = pat.match(ln)
         if not m:
             continue
         if m.group(1):

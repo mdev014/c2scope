@@ -83,6 +83,15 @@ _X64REG = r"r[abcd]x|r[sd]i|r[sb]p|r(?:[89]|1[0-5])[dwb]?|[sd]il|[sb]pl|"
 REG = re.compile(r"\b(" + (_X64REG if X64 else "") + r"e?[abcd]x|[abcd][lh]|e?si|e?di|e?bp|e?sp|st\(\d\)|xmm\d+)\b"
                  if X64 else r"\b(e?[abcd]x|[abcd][lh]|e?si|e?di|e?bp|e?sp|st\(\d\))\b")
 
+# PowerPC (a build table with "arch": "ppc", the XDK cl 14.00.6251 for the Xbox 360): the listing writes one 8-digit
+# hex word per instruction (`  0000c<tab>7c7a1b78<tab> mr           r26,r3`), the registers are r0..r31, f0..f31,
+# v0..v127 (VMX128), cr0..cr7, lr and ctr; the stack pointer is r1.
+PPC = c2trace.c2build.get("arch") == "ppc"
+if PPC:
+    REG = re.compile(r"\b(r(?:[12]?\d|3[01])|f(?:[12]?\d|3[01])|v(?:r?(?:1[01]\d|12[0-7]|[1-9]?\d))|cr[0-7]|lr|ctr)\b")
+_CODE = r"[0-9a-f]{8}" if PPC else r"[0-9a-f]{2}(?: [0-9a-f]{2})*"      # one listing line's code bytes (PPC: one word)
+_MNEM = r"[\w.+-]+" if PPC else r"\w+"
+
 
 def listing_offsets(path, func):
     """{offset: 'mnemonic operands'} for our listing of func."""
@@ -90,7 +99,8 @@ def listing_offsets(path, func):
     i, j = c2trace.listing_proc(text, func)      # any --func form; `NAME<tab>PROC` (C names, cl 13.10) too
     out, pend = {}, None
     for ln in text[i:j].splitlines():
-        m = re.match(r"\s+([0-9a-f]{5})\t[0-9a-f ]+(?:\t+ (\w+)\s*(.*))?$", ln)
+        m = re.match(r"\s+([0-9a-f]{5})\t[0-9a-f ]+(?:\t+ (\w+)\s*(.*))?$", ln) if not PPC else \
+            re.match(r"\s+([0-9a-f]{5})\t[0-9a-f]{8}(?:\t+ ([\w.+-]+)\s*(.*))?$", ln)
         c = re.match(r"\t[0-9a-f ]+\t+ (\w+)\s*(.*)", ln)       # continuation line of a long instruction
         if m:
             if m.group(2):
@@ -120,7 +130,7 @@ def listing_instrs(path, func):
     body = text[i:j]
     out, dec, buf, off = Instrs(), [], [], 0
     for ln in body.splitlines():
-        m = re.match(r"(?:\s+([0-9a-f]{5}))?\t([0-9a-f]{2}(?: [0-9a-f]{2})*) *(?:\t+ (\w+)\s*(.*))?$", ln)
+        m = re.match(r"(?:\s+([0-9a-f]{5}))?\t(" + _CODE + r") *(?:\t+ (" + _MNEM + r")\s*(.*))?$", ln)
         if not m:
             continue
         if m.group(1):
@@ -131,7 +141,7 @@ def listing_instrs(path, func):
             out.append((m.group(3), ops))
             dec.append((off, bytes.fromhex("".join(buf)), m.group(3), ops))
             buf = []
-    if out and all(d[1] for d in dec):
+    if out and not PPC and all(d[1] for d in dec):    # PPC: decoded stays None (no PPC decoder behind bdiff here)
         rel = _obj_relocs(path, re.match(r"(\S+)", text[i:]).group(1))
         main = next((k for k in range(1, len(dec)) if dec[k][0] < dec[k - 1][0]), len(dec))   # EH funclets after
         out.decoded = [_decode(*d, rel=rel if k < main else None) for k, d in enumerate(dec)]
@@ -207,6 +217,26 @@ def _obj_relocs(asm, name):
             return None
         si, val = syms[name]
         return {o + k - val for o, _s, typ in secs[si]["relocs"] for k in range(coff.REL_SIZES.get(typ, 4))}
+    except Exception:
+        return None
+
+
+def obj_func_size(asm, func):
+    """The function's size in bytes from the object next to the listing (the symbol's aux record, else the rest of its
+    section), None without an object or without the function there (PowerPC: one function per COMDAT section)."""
+    obj = os.path.splitext(asm)[0] + ".obj"
+    if not os.path.exists(obj):
+        return None
+    try:
+        import coff
+        text = open(asm, errors="replace").read()
+        i, _j = c2trace.listing_proc(text, func)
+        name = re.match(r"(\S+)", text[i:]).group(1)
+        secs, syms, _ = coff.parse_coff(obj, sizes=True)
+        if name not in syms:
+            return None
+        si, val, sz = syms[name]
+        return sz or len(secs[si]["data"]) - val
     except Exception:
         return None
 

@@ -1276,13 +1276,30 @@ def overlap(e1, e2):
 
 def _mask(ins):
     k = tsweep._key(ins)
-    return (k[0], tuple("esp" if r == "esp" else "r" for r in k[1]) if isinstance(k[1], tuple) else k[1])
+    sp = "r1" if tsweep.PPC else "esp"              # the stack pointer keeps its name (PowerPC: r1)
+    return (k[0], tuple(sp if r == sp else "r" for r in k[1]) if isinstance(k[1], tuple) else k[1])
 
 
 def adiff(a, b):
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
     matched = sum(m.size for m in sm.get_matching_blocks())
     return len(a) + len(b) - 2 * matched
+
+
+class ListingError(Exception):     # not a RuntimeError: a variant that fails to compile is skipped, this stops the run
+    """The listing could not be read: every measure after it would be taken blind."""
+
+
+def check_listing(asm, func, instrs):
+    """Refuse to go on with a listing the parser did not read: no instructions, or (PowerPC, 4 bytes each) a count
+    that disagrees with the function's size in the object next to the listing. Blind, every variant reports 'regs 0'
+    and 'shape 0' whatever it changes (Xbox 360, 2026-12: the x86 byte-group regex matched no XDK line)."""
+    n = len(instrs)
+    size = tsweep.obj_func_size(asm, func) if tsweep.PPC else None
+    want = None if size is None else size // 4
+    if n == 0 or (want is not None and n != want):
+        raise ListingError("cannot read the listing: %d instructions parsed, object says %s (listing %s, function %s)"
+                           % (n, "nonzero" if want is None else want, asm, func))
 
 
 class Run:
@@ -1300,6 +1317,7 @@ class Run:
         # original (rdiff, bdiff); only --want's priority gap is unknown (2026-11-25: 138 of 2,236 driver candidates)
         self.snap = c2regs.export(fns[0]) if fns else {"passes": [], "pops": []}
         self.instrs = tsweep.listing_instrs(asm, func)
+        check_listing(asm, func, self.instrs)
         self.shape = [_mask(x) for x in self.instrs]
         self.keys = [tsweep._key(x) for x in self.instrs]
         self.code = cheapunit.code_bytes(asm, func)    # (offset, bytes, mnemonic): what a cheap unit must reproduce
@@ -2019,4 +2037,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ListingError as e:
+        sys.exit("rwsweep: %s" % e)
