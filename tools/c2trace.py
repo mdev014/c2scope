@@ -6738,6 +6738,9 @@ def install():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         src = os.path.join(d, "c2trace.c")
         open(src, "w").write(DLL_SRC)
+        if c2build.get("dll_build") == "vcvars32":   # no 14.00 / 15.00 x86 cl here: a host Visual Studio's x86 cl
+            _host_dll(src, d)                        # (XDK 6274: docs/c2/port-x360-6274.md)
+            return _installed()
         db, root = dll_builder()              # a cross compiler (17.00 x64) builds c2trace.dll with an x86 cl
         env = {"C2_BUILD": db} if db else None
         cl = ["/nologo", "/O2", "/MT", "/LD", "/W2", src, "/Fo" + os.path.join(d, "c2trace.obj"),
@@ -6752,6 +6755,33 @@ def install():
         if rc:
             sys.exit(out)
         _replace(os.path.join(TBIN, "c2trace.dll"), open(os.path.join(d, "c2trace.dll"), "rb").read())
+    _installed()
+
+
+def _host_dll(src, d):
+    """c2trace.dll built by the host's Visual Studio x86 cl (vcvars32.bat; Windows only): table dll_build "vcvars32".
+    The batch file comes from C2TRACE_VCVARS32, else vswhere's latest install with the VC tools."""
+    bat = os.environ.get("C2TRACE_VCVARS32")
+    if not bat:
+        vsw = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "Microsoft Visual Studio",
+                           "Installer", "vswhere.exe")
+        p = subprocess.run([vsw, "-latest", "-products", "*", "-requires",
+                            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"],
+                           capture_output=True, text=True) if os.path.isfile(vsw) else None
+        inst = p.stdout.strip().splitlines()[0] if p and p.stdout.strip() else ""
+        bat = os.path.join(inst, "VC", "Auxiliary", "Build", "vcvars32.bat")
+    if not os.path.isfile(bat):
+        sys.exit("c2trace.dll needs an x86 cl: no vcvars32.bat (set C2TRACE_VCVARS32)")
+    script = os.path.join(d, "build.cmd")
+    open(script, "w").write('@call "%s" >nul\r\ncl /nologo /O2 /MT /LD /W2 "%s" /Fo"%s" /Fe"%s"\r\n' % (
+        bat, src, os.path.join(d, "c2trace.obj"), os.path.join(d, "c2trace.dll")))
+    p = subprocess.run(["cmd", "/c", script], capture_output=True, text=True, errors="replace", cwd=d)
+    if p.returncode or not os.path.isfile(os.path.join(d, "c2trace.dll")):
+        sys.exit(p.stdout + p.stderr)
+    _replace(os.path.join(TBIN, "c2trace.dll"), open(os.path.join(d, "c2trace.dll"), "rb").read())
+
+
+def _installed():
     print("patched %s (entry -> cave at rva %x), built %s" % (os.path.join(TBIN, "c2.dll"), CAVE_RVA,
                                                              os.path.join(TBIN, "c2trace.dll")))
     # local to this checkout (work/ is never shared): e.g. copy the new DLLs to a compile server. Per checkout, not
