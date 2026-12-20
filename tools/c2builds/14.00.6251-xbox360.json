@@ -113,7 +113,7 @@
    "d090a",
    0,
    "near",
-   "[I] Schedule: counts instructions (tuple+9 bit 1) between the region's ends, returns 1 when >= 2 (sched.md rule 2)"
+   "[I] Schedule: counts instructions (tuple+9 bit 0) between the region's ends, returns 1 when >= 2 (sched.md rule 2)"
   ],
   "@DagBuildGraph@12": [
    "2aa2f",
