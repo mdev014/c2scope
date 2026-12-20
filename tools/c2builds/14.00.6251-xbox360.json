@@ -101,7 +101,49 @@
    "d0e7b",
    0,
    "near",
-   "[I] dop2_GlobalRegAlloc (edx = 1) and dop2_CodegenFinish: its only 2 callers, as 8153's"
+   "[C] dop2_GlobalRegAlloc (edx = 1) and dop2_CodegenFinish, its only 2 callers; walks the blocks with SchBlockTail d08a5 / SchNeedSchedule d090a, then per region DagBuildGraph 2aa2f, SchComputeStaticPriority d0950, SchSchedGraph d0d6a (8153's 0xdba9c order); traced: fires twice per function at /O2"
+  ],
+  "@SchBlockTail@4": [
+   "d08a5",
+   0,
+   "near",
+   "[C] Schedule's region cut: stops at tuple kinds 0x12/0x14/0x17 (opcode 0x30c)/0x19/0x1b, or after 0x50 tuples (81, sched.md rule 2)"
+  ],
+  "@SchNeedSchedule@8": [
+   "d090a",
+   0,
+   "near",
+   "[I] Schedule: counts instructions (tuple+9 bit 0) between the region's ends, returns 1 when >= 2 (sched.md rule 2)"
+  ],
+  "@DagBuildGraph@12": [
+   "2aa2f",
+   0,
+   "near",
+   "[I] Schedule, per region before SchComputeStaticPriority (24 callees, in dag.obj's range near 2a68f)"
+  ],
+  "@SchComputeStaticPriority@4": [
+   "d0950",
+   0,
+   "near",
+   "[C] Schedule, per region: heights +0x48 by the backward walk (1 + max(succ ht + edge +0x14)), critical bit +0x4e&1, prio +0x38 = sum of node terms shifted by the row at [0x109532c0] (six calls to the shift helper d0805), +0x3c = +0x38"
+  ],
+  "@SchSchedGraph@4": [
+   "d0d6a",
+   0,
+   "near",
+   "[C] Schedule, per region after SchComputeStaticPriority: clears the units, seeds the ready list, loops SchSelectInstrs over the cycle [0x1091fd40]; traced once per region"
+  ],
+  "@SchSelectInstrs@4": [
+   "d0be1",
+   0,
+   "near",
+   "[C] SchSchedGraph's loop: ecx = cycle, re-keys (1021f4) and re-sorts (d0b6d) the ready list, issues up to [0x1091fb9c] = 2 nodes into 0x1091fd58[], returns how many"
+  ],
+  "@SchAddToReadyList@4": [
+   "d0ae2",
+   0,
+   "near",
+   "[C] list insert sorted by +0x3c desc then the lex word +0x44 asc (compare d0844); called from SchSchedGraph's seed loop and the successor release d0ba6"
   ],
   "@EncEmitFunc@4": [
    "2bd6b",
@@ -217,6 +259,14 @@
    "10826001=eax,eax>0x18,esi,eax>0>0>4$,eax>0>0x1c,eax>0>4",
    "1082600f=eax,esi,eax>0>0>4$,eax>0>0x1c,eax>0>4",
    "10823c16=esi"
+  ],
+  "sched": [
+   "@Schedule@8=g109112e4>0>0>4$,g109112e4>0>8>0>0x1c%",
+   "@SchSchedGraph@4",
+   "@SchAddToReadyList@4=ecx>0x1c,ecx>0x38,ecx>0x48,ecx>0x44,ecx>0x26,ecx>0x24,ecx>0x4e,ecx>0x40,ecx>0x1c>4,ecx>0x4c,ecx>0x3c",
+   "@SchSelectInstrs@4=ecx/xeax,g1091fd58>0>0x1c,g1091fd5c>0>0x1c,g1091fd60>0>0x1c",
+   "@Globregs@4=g109112e4>0>0>4$,g109112e4>0>8>0>0x1c%",
+   "108d0989=eax>0x1c,ecx>0xc>0x1c,ecx>0x14,ecx>0x10,eax>0x1c>4"
   ]
  },
  "globals": {
@@ -226,7 +276,11 @@
   "weights": "109258e0",
   "_RegOrders": "1091b21c",
   "priolist": "10925e70",
-  "class_lists": "10922cb0"
+  "class_lists": "10922cb0",
+  "_issueArray": "1091fd58",
+  "_SchmdHWT_ptr": "109532c0",
+  "ready_head": "1091fd6c",
+  "OpSchedInfo": "10819db0"
  },
  "dll": {
   "opname": "0",
@@ -412,10 +466,6 @@
   "SSGetUnameW",
   "SbvGetOrAddNode",
   "SbvNext",
-  "SchAddToReadyList",
-  "SchComputeStaticPriority",
-  "SchSchedGraph",
-  "SchSelectInstrs",
   "ShouldInlineCallTuple",
   "ShouldInlineInlinee",
   "SizeOpt",
@@ -461,5 +511,32 @@
   "dop2_InitialOptsAndSetup",
   "getsym",
   "tailmatch"
+ ],
+ "sched_ready": [
+  "t",
+  "prio",
+  "ht",
+  "lex",
+  "ns",
+  "np",
+  "fl",
+  "est",
+  "op",
+  "unit",
+  "key"
+ ],
+ "sched_cyc_entry": true,
+ "sched_hwt": [
+  -1,
+  13,
+  8,
+  -1,
+  -2,
+  10,
+  0
+ ],
+ "opsched": [
+  "10819db0",
+  "293"
  ]
 }
