@@ -108,6 +108,78 @@
    0,
    "near",
    "[I] dop2_EncodeAndRelated's last call, as 8153"
+  ],
+  "@InitialSplitPoints@16": [
+   "2510c",
+   0,
+   "near",
+   "[I] Color's class loop, first call (ecx = func, edx = class, 2 pushed), as 8153"
+  ],
+  "@Spillcosts@12": [
+   "25881",
+   0,
+   "near",
+   "[I] Color's class loop, 2nd call, and again in the pop loop after splits (2a006), as 8153; block-end code at 25fc4.. reads as 8153's 27dc5.. at the same relative offsets"
+  ],
+  "@SpillObvious@16": [
+   "297b6",
+   0,
+   "near",
+   "[I] Color's class loop after Spillcosts, called twice as 8153"
+  ],
+  "@OrderGlobregs@12": [
+   "29888",
+   0,
+   "near",
+   "[I] Color's class loop before the pop loop, edx = class"
+  ],
+  "@SpillOrDefer@12": [
+   "295ca",
+   0,
+   "near",
+   "[I] Color pop loop: benefit +0x40 <= 0 path, ecx = gr"
+  ],
+  "@BetterToDefer@4": [
+   "2762d",
+   0,
+   "near",
+   "[I] Color pop loop: deferral test (gr+5 bit 4 clear), ecx = gr"
+  ],
+  "@InsertInList@8": [
+   "23ac8",
+   0,
+   "near",
+   "[I] Color pop loop: re-insert after BetterToDefer, returns the list head"
+  ],
+  "@HandleCurrUncolorable@8": [
+   "2970d",
+   0,
+   "near",
+   "[I] Color pop loop: [[gr+0x20]] = 0, ecx = gr, edx = class"
+  ],
+  "@InsertSplitPoints@28": [
+   "286de",
+   0,
+   "near",
+   "[I] Color pop loop: before ChoosePhysReg, 5 pushed + ecx, edx"
+  ],
+  "@ChoosePhysReg@12": [
+   "26a1f",
+   0,
+   "near",
+   "[I] Color pop loop: ecx = gr, edx = class; walks [0x1091b21c + 4*class], weights 0x109258e0"
+  ],
+  "@UpdateAffectedGlobregs@20": [
+   "29c9c",
+   0,
+   "near",
+   "[I] Color pop loop: after ChoosePhysReg"
+  ],
+  "@RemoveSplitGlobregs@4": [
+   "23c04",
+   0,
+   "near",
+   "[I] Color, before the pop loop; InsertInList + 0x13c, the same distance as 8153's 258a3 / 259df"
   ]
  },
  "partial": true,
@@ -130,12 +202,31 @@
    "@dop2_CodegenFinish@4",
    "@dop2_EncodeAndRelated@4",
    "@EncEmitFunc@4"
+  ],
+  "regs": [
+   "@Color@4=g109112e4>0>0>4$,g109112e4>0>0x44,g109112e4>0>8>0>0x1c%",
+   "@OrderGlobregs@12=edx",
+   "1082a074=edi,edi>0xc,edi>0x40,edi>0x24,edi>0x44,edi>0x1c,edi>0>0x1c,edi>0>4,edi>0>0>4$",
+   "1082a127=edi,edi>0x10>0x1c~10811bd0$",
+   "10826af8=edx~10811bd0$,edx~109258e0",
+   "@SpillOrDefer@12=ecx",
+   "@HandleCurrUncolorable@8=ecx",
+   "@Spillcosts@12",
+   "10825fc7=esi,edi",
+   "10825fd2=eax,eax>0x18,esi,eax>0>0>4$,eax>0>0x1c,eax>0>4",
+   "10826001=eax,eax>0x18,esi,eax>0>0>4$,eax>0>0x1c,eax>0>4",
+   "1082600f=eax,esi,eax>0>0>4$,eax>0>0x1c,eax>0>4",
+   "10823c16=esi"
   ]
  },
  "globals": {
   "_CurFunc": "109112e4",
   "_RegName": "10811bd0",
-  "_Optimizing": "109112ec"
+  "_Optimizing": "109112ec",
+  "weights": "109258e0",
+  "_RegOrders": "1091b21c",
+  "priolist": "10925e70",
+  "class_lists": "10922cb0"
  },
  "dll": {
   "opname": "0",
@@ -147,13 +238,11 @@
   "AddStackElement",
   "AddrModes",
   "AlignmentWins",
-  "BetterToDefer",
   "BuildLiveOnEntryAndExitSets",
   "BvBitCount",
   "CanExtendLifetime",
   "CgiFinalLowerHardIntrin",
   "CheckFPStack",
-  "ChoosePhysReg",
   "CmdProcessBytePressure",
   "CmdSetNextPos",
   "CmdSubstDef",
@@ -237,7 +326,6 @@
   "GrgIdentifyCandidates",
   "GrgNewGlobreg",
   "Half",
-  "HandleCurrUncolorable",
   "HshBuildTable",
   "HshEnterAssign",
   "HshInsertEntry",
@@ -247,9 +335,7 @@
   "InlineInlinee",
   "InsertByBenefit",
   "InsertColoredLifetimeEndSplit",
-  "InsertInList",
   "InsertNewGlobregs",
-  "InsertSplitPoints",
   "ItfBuildCallInterf",
   "ItfBuildInterference",
   "ItfFuncInterf2",
@@ -309,7 +395,6 @@
   "Opeq",
   "OptFuncExpr",
   "OptLeftWeightTree",
-  "OrderGlobregs",
   "Peeps",
   "QSortColors",
   "RdrReadProc",
@@ -320,7 +405,6 @@
   "RegSimpleAssign",
   "RegSimpleAssignBody",
   "RegSpill",
-  "RemoveSplitGlobregs",
   "RestrictToReg",
   "RewriteAsReal",
   "RewriteSplitGlobregs",
@@ -337,9 +421,6 @@
   "SizeOpt",
   "Sizeext",
   "Spill",
-  "SpillObvious",
-  "SpillOrDefer",
-  "Spillcosts",
   "SplitAtMismatchedFlowJoinPoints",
   "SplitAtPostDefEndPoints",
   "SsaOptimize",
@@ -369,7 +450,6 @@
   "TupMakeTmpVar",
   "TupRemoveLabel",
   "UndoRegCandidate",
-  "UpdateAffectedGlobregs",
   "Vectorize",
   "Vectorize_Finish",
   "WpaRangeGlobopt",
